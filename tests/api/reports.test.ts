@@ -97,5 +97,6 @@ describe("PUT /api/settings", () => {
     expect((await put(kh, { dueDays: [10] })).status).toBe(403);
     expect((await put(prov, { dueDays: [10, 25] })).status).toBe(200);
     expect((await put(prov, { dueDays: [25, 10] })).status).toBe(400);
+    expect((await put(prov, { areaTotals: { กันทรลักษ์: 1_000_000_001 } })).status).toBe(400);
   });
 });

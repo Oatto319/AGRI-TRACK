@@ -1,7 +1,7 @@
 "use client";
 import { startTransition, useEffect, useState, type ClipboardEvent } from "react";
 import { useConfirm } from "@/components/ConfirmDialog";
-import { DEFAULT_PER_TAMBON, DISTRICTS, MAX_ROUNDS, cfgOf, currentMonth, fiscalRange, fiscalYearOf, fiscalYearOptions, thaiMonth, topicLabelOf, type AreaSet, type Schedule, type Settings, type TambonSet } from "@/lib/data";
+import { DEFAULT_PER_TAMBON, DISTRICTS, MAX_AMOUNT, MAX_ROUNDS, cfgOf, currentMonth, fiscalRange, fiscalYearOf, fiscalYearOptions, thaiMonth, topicLabelOf, type AreaSet, type Schedule, type Settings, type TambonSet } from "@/lib/data";
 import { useProvince } from "@/components/Province";
 import { I, Step } from "@/components/Entry";
 
@@ -221,7 +221,7 @@ export default function YearSettings() {
                     <th scope="row">{d.name}</th>
                     <td>
                       <div className={`ux-num-in${form.areas[d.name] ? " filled" : ""}`}>
-                        <input type="number" inputMode="decimal" min={0} step="any" placeholder="ยังไม่กำหนด" aria-label={`พื้นที่ปลูกพืชทั้งหมด อำเภอ${d.name}`} value={form.areas[d.name]} onChange={e => setVal("areas", d.name, e.target.value)} onPaste={paste("areas", i)} /><span>ไร่</span>
+                        <input type="number" inputMode="decimal" min={0} max={MAX_AMOUNT} step="any" placeholder="ยังไม่กำหนด" aria-label={`พื้นที่ปลูกพืชทั้งหมด อำเภอ${d.name}`} value={form.areas[d.name]} onChange={e => setVal("areas", d.name, e.target.value)} onPaste={paste("areas", i)} /><span>ไร่</span>
                       </div>
                       {a > 0 && <small>เป้า {f2((a * pct) / 100)} ไร่</small>}
                     </td>

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  DEFAULT_CONFIG, DEFAULT_SETTINGS, DISTRICTS, applyFiscalPeriods, areaPct, areaSeasonOf, areaTarget, baleValue, bkkDate, cfgOf, dueDateOf, dueDaysFor,
+  DEFAULT_CONFIG, DEFAULT_SETTINGS, DISTRICTS, applyFiscalPeriods, areaPct, areaSeasonOf, areaTarget, baleValue, bkkDate, cfgOf, currentMonth, dueDateOf, dueDaysFor,
   effectiveTotal, fiscalRange, fiscalYearOf, isAreaMonth, lb, strawBales, strawTons, strawValue, tambonOf, thaiDate, thaiMonth, topicOff,
   validateAreaTotals, validateConfig, validateDueDays, validateSchedules, type Settings,
 } from "@/lib/data";
@@ -17,6 +17,8 @@ describe("วันที่และเวลาไทย", () => {
   it("bkkDate คิดตามเวลาไทย (UTC+7) ข้ามวันได้", () => {
     expect(bkkDate("2026-01-31T18:00:00Z")).toBe("2026-02-01");
     expect(bkkDate("2026-01-31T16:59:00Z")).toBe("2026-01-31");
+    expect(currentMonth(new Date("2026-01-31T18:00:00Z"))).toBe("2026-02");
+    expect(currentMonth(new Date("2026-01-31T16:59:00Z"))).toBe("2026-01");
   });
   it("แสดงเดือนและวันที่เป็น พ.ศ.", () => {
     expect(thaiMonth("2026-11")).toBe("พฤศจิกายน 2569");
@@ -106,6 +108,8 @@ describe("ตรวจความถูกต้องของข้อมู�
   });
   it("พื้นที่ปลูกรายอำเภอ", () => {
     expect(validateAreaTotals({ กันทรลักษ์: 100 })).toBeNull();
+    expect(validateAreaTotals({ กันทรลักษ์: 1_000_000_000 })).toBeNull();
+    expect(validateAreaTotals({ กันทรลักษ์: 1_000_000_001 })).not.toBeNull();
     expect(validateAreaTotals({ อำเภอปลอม: 100 })).not.toBeNull();
     expect(validateAreaTotals({ กันทรลักษ์: -1 })).not.toBeNull();
   });

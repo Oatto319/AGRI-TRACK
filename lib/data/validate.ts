@@ -1,6 +1,9 @@
 import { DEFAULT_LABELS } from "./config";
 import { DISTRICTS, MAX_ROUNDS, TOPICS } from "./constants";
 
+// เพดานค่าตัวเลขต่อช่อง กันค่าใหญ่ผิดปกติทำให้ผลรวมล้นเป็น Infinity/NaN
+export const MAX_AMOUNT = 1_000_000_000;
+
 export function validateDueDays(d: unknown): string | null {
   if (!Array.isArray(d) || d.length < 1 || d.length > MAX_ROUNDS) return `จำนวนครั้งต่อเดือนต้องอยู่ระหว่าง 1–${MAX_ROUNDS}`;
   if (!d.every(x => Number.isInteger(x) && x >= 1 && x <= 31)) return "วันที่กำหนดส่งต้องเป็นเลข 1–31";
@@ -67,7 +70,7 @@ export function validateAreaTotals(t: unknown): string | null {
   if (typeof t !== "object" || t === null || Array.isArray(t)) return "ข้อมูลพื้นที่ไม่ถูกต้อง";
   for (const [k, v] of Object.entries(t)) {
     if (!DISTRICTS.some(d => d.name === k)) return `ไม่พบอำเภอ ${k}`;
-    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return `พื้นที่ของอำเภอ${k}ต้องเป็นตัวเลขที่ไม่ติดลบ`;
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > MAX_AMOUNT) return `พื้นที่ของอำเภอ${k}ต้องเป็นตัวเลขที่ไม่ติดลบ (ไม่เกิน ${MAX_AMOUNT.toLocaleString("en-US")})`;
   }
   return null;
 }
@@ -145,7 +148,6 @@ export function validateConfig(c: unknown): string | null {
 /** เหมือน lb แต่ถ้าจังหวัดยังไม่ได้แก้ข้อความนี้ ให้ใช้ข้อความ fallback (ใช้กับ Excel เพื่อคงหัวคอลัมน์เดิม) */
 
 // ---------- ตรวจข้อมูลที่อำเภอกรอก (ใช้ร่วมกันใน /api/reports /api/area /api/burn) ----------
-export const MAX_AMOUNT = 1_000_000_000; // เพดานค่าตัวเลขต่อช่อง กันค่าใหญ่ผิดปกติทำให้ผลรวมล้นเป็น Infinity/NaN
 export const REPORTER_MAX = { name: 120, position: 120, phone: 20 } as const;
 
 /**
