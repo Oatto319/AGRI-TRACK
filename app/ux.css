@@ -603,3 +603,29 @@ html[data-fs="3"]{font-size:150%;--sbw:340px}
 }
 @media(min-width:1024px){.sb-fs{display:none}}
 @media print{.bn{display:none!important}}
+
+/* ---------- ตั้งค่าประจำปี (components/SettingsYear.tsx) ---------- */
+.ys-top{display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap}
+.ys-head{display:flex;gap:.5rem .7rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem}.ys-head small{color:var(--muted)}
+.ys-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.2rem .7rem;font-size:.85rem;font-weight:600;background:var(--brand-l);color:var(--muted)}
+.ys-badge.ok{background:var(--ok-l);color:var(--ok)}.ys-badge.warn{background:var(--warn-l);color:var(--warn)}
+.ys-sched{display:grid;gap:.7rem}
+.ys-row{display:flex;flex-wrap:wrap;gap:.6rem 1.3rem;align-items:center;border:1px solid #f1f3ef;border-radius:14px;padding:.8rem .95rem;background:#fbfefc}
+.ys-row>b{flex:1 1 11rem}
+.ys-chips{display:inline-flex;gap:.35rem;align-items:center}.ys-chips span{color:var(--muted);font-size:.9rem;margin-left:.2rem}
+.ys-chips button{width:2.5rem;height:2.5rem;border:1.5px solid #d5dcd0;background:#fff;border-radius:10px;cursor:pointer;font-weight:700;font-size:1.05rem;color:var(--brand-d)}
+.ys-chips button:hover{background:var(--brand-l)}.ys-chips button[aria-pressed=true]{border-color:var(--brand);background:var(--brand-l);box-shadow:0 0 0 3px rgba(47,125,79,.13)}
+.ys-days{display:flex;gap:.5rem 1rem;flex-wrap:wrap;align-items:center}.ys-days label{display:inline-flex;align-items:center;gap:.4rem;font-size:.92rem;color:var(--muted)}
+.ys-days input{width:4.3rem;padding:.45rem .5rem;border:1.5px solid #d5dcd0;border-radius:10px;font:inherit;text-align:center;color:var(--ink)}
+.ys-err{flex-basis:100%;color:var(--bad)}
+.ys-per{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-bottom:.9rem}
+.ys-wrap{overflow-x:auto}
+.ys-table{width:100%;border-collapse:collapse}
+.ys-table th,.ys-table td{padding:.45rem .5rem;border-bottom:1px solid #f1f3ef;text-align:left;vertical-align:top}
+.ys-table thead th{font-size:.88rem;color:var(--muted);font-weight:600}
+.ys-table tbody th{font-weight:600;white-space:nowrap;padding-top:.85rem}
+.ys-table td small{display:block;color:var(--muted);font-size:.8rem;margin-top:.15rem}
+.ys-table tfoot th,.ys-table tfoot td{border-bottom:0;border-top:2px solid var(--line);padding-top:.7rem}
+.ys-table tfoot td b{font-family:var(--head)}
+.ys-save{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;padding:.75rem 1rem;box-shadow:0 -4px 14px rgba(15,23,42,.06)}
+@media(max-width:1023px){.ys-save{bottom:calc(62px + env(safe-area-inset-bottom))}}
