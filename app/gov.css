@@ -335,3 +335,19 @@ h1{font-size:1.8rem;letter-spacing:-.01em}
 @media(max-width:860px){.fy-row{grid-template-columns:1fr}.fy-act{justify-content:flex-start}}
 .fy-empty{display:grid;gap:.25rem;padding:1.6rem;text-align:center;border:1px dashed #cbd5e1;border-radius:16px;background:#fff;color:var(--muted)}
 .fy-empty b{color:var(--ink);font-size:1.05rem}
+
+/* ----- ตราหน่วยงาน (โลโก้ กรมส่งเสริมการเกษตร) ----- */
+.org-logo{display:block;width:100%;height:100%;object-fit:contain}
+.sb-logo,.lgx-logo i,.pub-logo{background:#fff!important;border:1px solid var(--line);padding:3px;box-shadow:none!important;display:grid;place-items:center;flex:none}
+.sb-logo{width:48px;height:48px;border-radius:50%!important}
+.lgx-logo i{width:56px;height:56px;border-radius:50%!important;border-color:rgba(255,255,255,.6)}
+.pub-brand{display:flex;align-items:center;gap:.75rem;min-width:0}
+.pub-logo{width:48px;height:48px;border-radius:50%}
+@media print{.org-logo{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+/* ----- ปุ่มนำเข้าจากไฟล์ ----- */
+.imp{margin:.2rem 0 1rem}
+.imp-row{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+.imp-link{background:none;border:0;padding:.4rem .2rem;color:var(--brand);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;min-height:44px}
+.imp-msg{margin:.5rem 0 0;padding:.6rem .8rem;border-radius:10px;background:var(--brand-l);color:var(--brand-d);border:1px solid #bde5d0;white-space:pre-line;font-size:.95rem}
+.imp-msg.bad{background:#fef2f2;color:#991b1b;border-color:#fecaca}

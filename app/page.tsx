@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { DISTRICTS } from "@/lib/data";
+import OrgLogo from "@/components/OrgLogo";
 
 const ic = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
@@ -32,7 +33,7 @@ export default function Login() {
     <div className="lgx">
       <section className="lgx-art">
         <div className="lgx-logo">
-          <i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22V9" /><path d="M12 9c0-3 2-5 5-5 0 3-2 5-5 5z" /><path d="M12 13c0-3-2-5-5-5 0 3 2 5 5 5z" /><path d="M12 17c0-3 2-5 5-5 0 3-2 5-5 5z" /></svg></i>
+          <i><OrgLogo size={44} priority /></i>
           <div><b>สำนักงานเกษตรจังหวัดศรีสะเกษ</b><small>ระบบรายงานผลการดำเนินงานระดับอำเภอ (AGRI-TRACK)</small></div>
         </div>
       </section>

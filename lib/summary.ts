@@ -1,6 +1,9 @@
 import { DEFAULT_CONFIG, DEFAULT_AREA_CONST, DISTRICTS, areaPct, dueDateOf, areaSeasonOf, areaTarget, baleValue, effectiveTotal, strawBales, strawTons, strawValue, tambonOf, topicOff, type AppConfig, type AreaConst, type FieldDef, type AreaReport, type BurnKey, type BurnReport, type FieldKey, type Report } from "./data";
 
-export const fmt = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 1 });
+// ตัวเลขที่แสดงใน Dashboard/ตาราง/PDF ปัดเป็นจำนวนเต็ม (ข้อมูลจริงในฐานข้อมูลและไฟล์ Excel ยังเก็บทศนิยมครบ)
+export const fmt = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 0 });
+// ฟอร์มกรอกข้อมูลของอำเภอ: แสดงทศนิยมจริงเพื่อให้ผลรวมตรงกับที่พิมพ์
+export const fmtExact = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 2 });
 // รวมเฉพาะช่องที่ยังอยู่ในการตั้งค่า (ช่องที่จังหวัดลบออกแล้วไม่นับ)
 export const sumValues = (v: Report["values"], fields: FieldDef[] = DEFAULT_CONFIG.fertFields) => fields.reduce((a, f) => a + (v[f.key] ?? 0), 0);
 

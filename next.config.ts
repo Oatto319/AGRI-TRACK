@@ -3,9 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  // pdfkit อ่านไฟล์ฟอนต์ภายในของตัวเองตอนรัน จึงไม่ต้อง bundle · ฟอนต์ไทยที่ฝังใน PDF ต้องถูกรวมไปกับ serverless function
+  // pdfkit อ่านไฟล์ฟอนต์ภายในของตัวเองตอนรัน จึงไม่ต้อง bundle · ฟอนต์ไทยและโลโก้ที่ฝังใน PDF (assets/) ต้องถูกรวมไปกับ serverless function
   serverExternalPackages: ["pdfkit"],
-  outputFileTracingIncludes: { "/api/export-pdf": ["./assets/fonts/**/*"] },
+  outputFileTracingIncludes: { "/api/export-pdf": ["./assets/**/*"] },
   partialPrefetching: true,
   poweredByHeader: false,
   async headers() {

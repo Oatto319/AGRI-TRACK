@@ -11,7 +11,6 @@ import ThreeYearCompare from "@/components/ThreeYearCompare";
 import DistrictMap, { type MapDatum } from "@/components/DistrictMap";
 import { scanReports } from "@/lib/anomaly";
 
-const f2 = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 2 });
 const SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 // ป้ายเดือนบนกราฟ: ถ้าช่วงที่เลือกข้ามปี ให้ต่อท้ายด้วย พ.ศ. 2 หลัก
 const monthLabel = (ym: string, multiYear: boolean) => {
@@ -57,8 +56,8 @@ export default function ProvinceDashboard() {
   // แผนที่รายอำเภอ + ค่าที่ควรตรวจสอบ
   const [mapTopic, setMapTopic] = useState<"fert" | "area">("fert");
   const mapData: MapDatum[] = mapTopic === "fert"
-    ? rows.map(r => ({ name: r.name, value: r.target > 0 ? (r.total / r.target) * 100 : null, detail: r.target > 0 ? `ปุ๋ยสะสม ${f2(r.total)} จากเป้า ${f2(r.target)} ตัน (${Math.round((r.total / r.target) * 100)}%)` : "ยังไม่ได้ตั้งเป้า" }))
-    : (ar?.rows ?? []).map(r => ({ name: r.name, value: r.target > 0 ? r.ofTarget : null, detail: r.target > 0 ? `ไถกลบสะสม ${f2(r.accum)} จากเป้า ${f2(r.target)} ไร่ (${Math.round(r.ofTarget)}%)` : "ยังไม่ได้ตั้งพื้นที่ปลูก/เป้า" }));
+    ? rows.map(r => ({ name: r.name, value: r.target > 0 ? (r.total / r.target) * 100 : null, detail: r.target > 0 ? `ปุ๋ยสะสม ${fmt(r.total)} จากเป้า ${fmt(r.target)} ตัน (${Math.round((r.total / r.target) * 100)}%)` : "ยังไม่ได้ตั้งเป้า" }))
+    : (ar?.rows ?? []).map(r => ({ name: r.name, value: r.target > 0 ? r.ofTarget : null, detail: r.target > 0 ? `ไถกลบสะสม ${fmt(r.accum)} จากเป้า ${fmt(r.target)} ไร่ (${Math.round(r.ofTarget)}%)` : "ยังไม่ได้ตั้งพื้นที่ปลูก/เป้า" }));
   // เปรียบเทียบย้อนหลัง 3 ปีงบประมาณ (ปีงบประมาณของช่วงที่เลือก และ 2 ปีก่อนหน้า) ใช้เฉพาะรายงานที่ส่งแล้วเหมือนส่วนอื่น
   const fyNow = valid ? fiscalYearOf(to) : 0;
   const threeYears = useMemo(() => (reports && area && valid
@@ -72,10 +71,10 @@ export default function ProvinceDashboard() {
   const anomalies = useMemo(() => (reports && valid ? scanReports(reports, FIELDS, from, to, "ตัน") : []), [reports, valid, from, to, FIELDS]);
 
   const areaRows = ar ? [
-    { icon: Icons.field, color: "#297b48", label: "พื้นที่ปลูกพืชทั้งหมด", value: `${f2(ar.sums.total)} ไร่`, bar: ar.sums.total > 0 ? 100 : 0, sub: ar.sums.assigned ? "จังหวัดเป็นผู้กำหนด" : "ยังไม่ได้กำหนดครบ · ใช้พื้นที่สะสมแทน (ตั้งค่าได้ที่หน้า 3)" },
-    { icon: Icons.target, color: "#c09a3a", label: `เป้าหมายร้อยละ ${AREA_TARGET_PCT}`, value: `${f2(ar.sums.target)} ไร่`, bar: ar.sums.total > 0 ? AREA_TARGET_PCT : 0, sub: ar.sums.assigned ? undefined : "คิดจากพื้นที่สะสมทั้งหมด" },
-    { icon: Icons.check, color: "#2f8f5b", label: "พื้นที่สะสมทั้งหมด", value: `${f2(ar.sums.accum)} ไร่`, bar: Math.min(100, ar.pct), sub: `คิดเป็น ${f2(ar.pct)}% ของพื้นที่ปลูกพืชทั้งหมด` },
-    { icon: Icons.straw, color: "#b36a3c", label: "ปริมาณฟางข้าว", value: `${f2(ar.sums.straw)} ตัน`, sub: `คิดเป็นมูลค่า ${f2(ar.sums.value)} บาท` },
+    { icon: Icons.field, color: "#297b48", label: "พื้นที่ปลูกพืชทั้งหมด", value: `${fmt(ar.sums.total)} ไร่`, bar: ar.sums.total > 0 ? 100 : 0, sub: ar.sums.assigned ? "จังหวัดเป็นผู้กำหนด" : "ยังไม่ได้กำหนดครบ · ใช้พื้นที่สะสมแทน (ตั้งค่าได้ที่หน้า 3)" },
+    { icon: Icons.target, color: "#c09a3a", label: `เป้าหมายร้อยละ ${AREA_TARGET_PCT}`, value: `${fmt(ar.sums.target)} ไร่`, bar: ar.sums.total > 0 ? AREA_TARGET_PCT : 0, sub: ar.sums.assigned ? undefined : "คิดจากพื้นที่สะสมทั้งหมด" },
+    { icon: Icons.check, color: "#2f8f5b", label: "พื้นที่สะสมทั้งหมด", value: `${fmt(ar.sums.accum)} ไร่`, bar: Math.min(100, ar.pct), sub: `คิดเป็น ${fmt(ar.pct)}% ของพื้นที่ปลูกพืชทั้งหมด` },
+    { icon: Icons.straw, color: "#b36a3c", label: "ปริมาณฟางข้าว", value: `${fmt(ar.sums.straw)} ตัน`, sub: `คิดเป็นมูลค่า ${fmt(ar.sums.value)} บาท` },
   ] : [];
 
   return (
@@ -183,10 +182,10 @@ export default function ProvinceDashboard() {
                   {areaRank.length === 0 ? <p className="pv-empty">ยังไม่มีข้อมูลในช่วงนี้</p> : <AreaHBars rows={areaRank} />}
                   {areaRank.length > 0 && <p className="pv-key"><i style={{ background: "#297b48" }} />ถึงเป้าแล้ว <i style={{ background: "#c09a3a" }} />ยังไม่ถึงเป้า <i style={{ background: "#b36a3c", width: 3 }} />เส้นเป้าหมาย · 10 อันดับพื้นที่สะสมสูงสุด (ไร่)</p>}
                   <div className="pv-mini">
-                    <div><small>ฟางข้าว</small><b>{f2(ar.sums.straw)} ตัน</b></div>
-                    <div><small>มูลค่า</small><b>{f2(ar.sums.value)} บาท</b></div>
-                    <div><small>ฟางก้อน</small><b>{f2(ar.sums.bales)} ก้อน</b></div>
-                    <div><small>ราคาฟางก้อน</small><b>{f2(ar.sums.baleValue)} บาท</b></div>
+                    <div><small>ฟางข้าว</small><b>{fmt(ar.sums.straw)} ตัน</b></div>
+                    <div><small>มูลค่า</small><b>{fmt(ar.sums.value)} บาท</b></div>
+                    <div><small>ฟางก้อน</small><b>{fmt(ar.sums.bales)} ก้อน</b></div>
+                    <div><small>ราคาฟางก้อน</small><b>{fmt(ar.sums.baleValue)} บาท</b></div>
                   </div>
                 </section>
               </div>

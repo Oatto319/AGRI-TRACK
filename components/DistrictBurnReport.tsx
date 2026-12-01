@@ -4,6 +4,9 @@ import { DEFAULT_SETTINGS, MAX_ROUNDS, bkkDate, cfgOfMonth, currentMonth, dueDat
 import { useDistrict } from "@/components/District";
 import MonthPicker from "@/components/MonthPicker";
 import { DueBanner, I, NumField, ReadField, RoundTabs, Step, StatusPill, TextField } from "@/components/Entry";
+import ImportButton, { type ImportResult } from "@/components/ImportButton";
+import { describeFieldImport, matchFields, type Rows } from "@/lib/import";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { PeriodBar, SubmitCard, SuccessCard, putReport, sigOf, useAutosave, type FormProps } from "@/components/ReportKit";
 
 const toStr = (v: BurnReport["values"]) => Object.fromEntries(Object.entries(v).map(([k, n]) => [k, String(n)]));
@@ -12,6 +15,7 @@ const f0 = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 0 }
 
 export default function DistrictBurnReport({ onSwitch, onPeriod }: FormProps) {
   const { district } = useDistrict();
+  const confirm = useConfirm();
   const [month, setMonth] = useState("");
   const [today, setToday] = useState(""); // อ่านวันที่หลัง mount เท่านั้น
   const [round, setRound] = useState(1);
@@ -73,6 +77,15 @@ export default function DistrictBurnReport({ onSwitch, onPeriod }: FormProps) {
     setAll(p => [...p.filter(x => !(x.month === month && x.round === rd)), r.saved]);
     setSent(r.saved);
   }
+  // นำเข้าจากไฟล์: เติมเฉพาะช่องที่มีในไฟล์ลงฟอร์ม (ยังไม่ส่ง · ระบบบันทึกร่างให้เองเหมือนพิมพ์เอง)
+  async function importRows(rows: Rows): Promise<ImportResult> {
+    const m = matchFields(rows, BURN_FIELDS), keys = Object.keys(m.values);
+    if (!keys.length) return { ok: false, text: "ไม่พบช่องที่ตรงกับแบบฟอร์ม · ชื่อช่องในไฟล์ต้องตรงกับชื่อช่องในหน้านี้ ลองดาวน์โหลดไฟล์ตัวอย่างไปกรอกต่อ" };
+    const over = keys.filter(k => vals[k] !== undefined && vals[k] !== "" && Number(vals[k]) !== Number(m.values[k]));
+    if (over.length && !(await confirm({ title: "แทนที่ตัวเลขที่กรอกไว้", message: `ไฟล์จะเขียนทับตัวเลขที่กรอกไว้แล้ว ${over.length} ช่อง · ต้องการนำเข้าต่อใช่หรือไม่?`, confirmLabel: "นำเข้าและแทนที่", cancelLabel: "ยกเลิก" }))) return { ok: false, text: "ยกเลิกการนำเข้า ตัวเลขเดิมไม่เปลี่ยนแปลง" };
+    setVals(v => ({ ...v, ...m.values }));
+    return { ok: true, text: describeFieldImport(m, BURN_FIELDS.length) };
+  }
   async function autoSave() {
     const r = await putReport<BurnReport>("/api/burn", body("draft"));
     if (!r.ok) return false;
@@ -110,6 +123,9 @@ export default function DistrictBurnReport({ onSwitch, onPeriod }: FormProps) {
     <div className="ux-split">
       <div className="ux-stack">
         <Step n={1} title="กรอกผลการดำเนินงานเดือนนี้" hint="กรอกเป็นจำนวนเต็ม ถ้าเดือนนี้ไม่มีให้ใส่ 0" done={filled === BURN_FIELDS.length}>
+          <ImportButton templateName={`แบบกรอกหยุดเผา-${district}-${month || "เดือน"}`} disabled={!month} onRows={importRows}
+            template={() => [["รายการ", "จำนวน", "หน่วย"], ...BURN_FIELDS.map(f => [f.label, vals[f.key] ?? "", f.unit])]}
+            hint="นำเข้าตัวเลขจาก Excel ได้ · ชื่อรายการในไฟล์ต้องตรงกับชื่อช่องด้านล่าง" />
           <div className="ux-two">
             {BURN_FIELDS.map(f => <NumField key={f.key} id={`b-${f.key}`} label={f.label} unit={f.unit} value={vals[f.key] ?? ""} onChange={v => setVals({ ...vals, [f.key]: v })} />)}
           </div>

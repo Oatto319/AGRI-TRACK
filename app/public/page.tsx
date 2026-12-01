@@ -8,6 +8,7 @@ import { buildTrend } from "@/lib/trend";
 import { fmt } from "@/lib/summary";
 import DistrictMap, { type MapDatum } from "@/components/DistrictMap";
 import FontSize from "@/components/FontSize";
+import OrgLogo from "@/components/OrgLogo";
 import Hint from "@/components/Hint";
 import TrendChart from "@/components/TrendChart";
 import { PV_COLORS, RankBoard, TypeDonut } from "@/components/ProvinceCharts";
@@ -39,7 +40,7 @@ export default function PublicDashboard() {
   return (
     <div className="pub">
       <header className="pub-top">
-        <div><b>ผลการดำเนินงานปุ๋ยอินทรีย์และการไถกลบฟางข้าว</b><small>สำนักงานเกษตรจังหวัดศรีสะเกษ</small></div>
+        <div className="pub-brand"><span className="pub-logo"><OrgLogo size={40} priority /></span><div><b>ผลการดำเนินงานปุ๋ยอินทรีย์และการไถกลบฟางข้าว</b><small>สำนักงานเกษตรจังหวัดศรีสะเกษ</small></div></div>
         <div className="pub-tools"><FontSize light /><Link className="pub-login" href="/">เจ้าหน้าที่เข้าสู่ระบบ</Link></div>
       </header>
       <main className="pub-main pv">

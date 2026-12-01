@@ -9,7 +9,7 @@ export default function ThreeYearCompare({ title, unit, data }: { title: string;
   const fills = ["#a7c4b8", "#34d399", "#047857"];
   const cur = data[n - 1]?.value ?? 0, prev = data[n - 2]?.value ?? 0;
   const change = prev > 0 ? ((cur - prev) / prev) * 100 : null;
-  const note = change === null ? "ไม่มีข้อมูลปีก่อนเทียบ" : change > 0 ? `เพิ่มขึ้น ${change.toFixed(1)}% จากปีก่อน` : change < 0 ? `ลดลง ${Math.abs(change).toFixed(1)}% จากปีก่อน` : "เท่ากับปีก่อน";
+  const note = change === null ? "ไม่มีข้อมูลปีก่อนเทียบ" : change > 0 ? `เพิ่มขึ้น ${change.toFixed(0)}% จากปีก่อน` : change < 0 ? `ลดลง ${Math.abs(change).toFixed(0)}% จากปีก่อน` : "เท่ากับปีก่อน";
   return (
     <section className="pv-card">
       <h2>{title}</h2>

@@ -1,11 +1,13 @@
 "use client";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { DEFAULT_SETTINGS, DISTRICTS, MAX_ROUNDS, bkkDate, cfgOf, cfgOfMonth, currentMonth, fiscalYearOptions, dueDateOf, dueDaysFor, fiscalRange, fiscalYearOf, thaiDateTime, thaiMonth, tambonOf, type Report, type Reporter, type Settings } from "@/lib/data";
-import { fmt, monthsBetween, sumValues } from "@/lib/summary";
+import { fmtExact as fmt, monthsBetween, sumValues } from "@/lib/summary";
 import { useDistrict } from "@/components/District";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { detectAnomalies } from "@/lib/anomaly";
 import { DueBanner, I, NumField, RoundTabs, Step, StatusPill, TextField } from "@/components/Entry";
+import ImportButton, { type ImportResult } from "@/components/ImportButton";
+import { describeFieldImport, matchFields, type Rows } from "@/lib/import";
 import { PeriodBar, SubmitCard, SuccessCard, putReport, sigOf, useAutosave, type FormProps } from "@/components/ReportKit";
 
 const toStr = (v: Report["values"]) => Object.fromEntries(Object.entries(v).map(([k, n]) => [k, String(n)]));
@@ -98,6 +100,15 @@ export default function DistrictReport({ onSwitch, onPeriod }: FormProps) {
     setAll(p => [...p.filter(x => !(x.month === month && x.round === rd)), r.saved]);
     setSent(r.saved);
   }
+  // นำเข้าจากไฟล์: เติมเฉพาะช่องที่มีในไฟล์ลงฟอร์ม (ยังไม่ส่ง · ระบบบันทึกร่างให้เองเหมือนพิมพ์เอง)
+  async function importRows(rows: Rows): Promise<ImportResult> {
+    const m = matchFields(rows, FIELDS), keys = Object.keys(m.values);
+    if (!keys.length) return { ok: false, text: "ไม่พบช่องที่ตรงกับแบบฟอร์ม · ชื่อช่องในไฟล์ต้องตรงกับชื่อช่องในหน้านี้ ลองดาวน์โหลดไฟล์ตัวอย่างไปกรอกต่อ" };
+    const over = keys.filter(k => vals[k] !== undefined && vals[k] !== "" && Number(vals[k]) !== Number(m.values[k]));
+    if (over.length && !(await confirm({ title: "แทนที่ตัวเลขที่กรอกไว้", message: `ไฟล์จะเขียนทับตัวเลขที่กรอกไว้แล้ว ${over.length} ช่อง:\n${over.slice(0, 6).map(k => "• " + (FIELDS.find(f => f.key === k)?.label ?? k)).join("\n")}${over.length > 6 ? "\n…" : ""}\n\nต้องการนำเข้าต่อใช่หรือไม่?`, confirmLabel: "นำเข้าและแทนที่", cancelLabel: "ยกเลิก" }))) return { ok: false, text: "ยกเลิกการนำเข้า ตัวเลขเดิมไม่เปลี่ยนแปลง" };
+    setVals(v => ({ ...v, ...m.values }));
+    return { ok: true, text: describeFieldImport(m, FIELDS.length) };
+  }
   async function autoSave() {
     const r = await putReport<Report>("/api/reports", body("draft"));
     if (!r.ok) return false;
@@ -156,6 +167,9 @@ export default function DistrictReport({ onSwitch, onPeriod }: FormProps) {
     <div className="ux-split">
       <div className="ux-stack">
         <Step n={1} title="กรอกปริมาณ (หน่วย: ตัน)" hint={`ต้องกรอกครบทุกช่อง ถ้าเดือนนี้ไม่มีให้ใส่ 0${rounds > 1 ? " · กรอกเฉพาะปริมาณของรอบนี้" : ""}`} done={filled === FIELDS.length}>
+          <ImportButton templateName={`แบบกรอกปุ๋ยอินทรีย์-${district}-${month || "เดือน"}`} disabled={!month} onRows={importRows}
+            template={() => [["รายการ", "ปริมาณ", "หน่วย"], ...FIELDS.map(f => [f.label, vals[f.key] ?? "", "ตัน"])]}
+            hint="มีตัวเลขหลายช่อง? กรอกใน Excel แล้วนำเข้าได้ทีเดียว · ชื่อรายการในไฟล์ต้องตรงกับชื่อช่องด้านล่าง" />
           {groups.map((g, gi) => { const gf = FIELDS.filter(f => f.group === g), sum = gf.reduce((a, f) => a + (Number(vals[f.key]) || 0), 0), st = GROUP[g] ?? EXTRA_GROUPS[gi % EXTRA_GROUPS.length];
             return (
               <div className="ux-grp" key={g} style={{ ["--gc" as string]: st?.c, ["--gc-l" as string]: st?.l }}>

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import Skeleton from "@/components/Skeleton";
 import { areaTotalsFor, cfgOfMonth, dueDaysFor, lb, fiscalYearOf, rangeLabel, thaiMonth } from "@/lib/data";
 import { aggregateArea, aggregateBurn, fmt } from "@/lib/summary";
-import { I, PageHead, f2 } from "@/components/Entry";
+import { I, PageHead, } from "@/components/Entry";
 import { AreaTable, BurnTable, FertTable, KpiRow, SubmitLog } from "@/components/ProvinceTables";
 import { FiscalSelect, useProvince } from "@/components/Province";
 import DownloadMenu from "@/components/DownloadMenu";
@@ -65,20 +65,20 @@ export default function ProvinceTable() {
 
         {tab === "area" && (a ? <>
           <KpiRow items={[
-            { icon: I.box, color: "#266a40", label: "พื้นที่ปลูกพืชทั้งหมด", value: f2(a.sums.total), unit: "ไร่" },
-            { icon: I.check, color: "#b08a2c", label: `เป้าหมายร้อยละ ${K.targetPct}`, value: f2(a.sums.target), unit: "ไร่" },
-            { icon: I.sprout, color: "#059669", label: "พื้นที่สะสมทั้งหมด", value: f2(a.sums.accum), unit: "ไร่" },
-            { icon: I.leaf, color: "#2f8a5b", label: "ปริมาณฟางข้าว", value: f2(a.sums.straw), unit: "ตัน" },
-            { icon: I.send, color: "#7a5ea8", label: "คิดเป็นมูลค่า", value: f2(a.sums.value), unit: "บาท" },
-            { icon: I.box, color: "#b08a2c", label: "ฟางก้อน", value: f2(a.sums.bales), unit: "ก้อน" },
-            { icon: I.send, color: "#c2410c", label: "ราคาฟางก้อน", value: f2(a.sums.baleValue), unit: "บาท" }]} />
+            { icon: I.box, color: "#266a40", label: "พื้นที่ปลูกพืชทั้งหมด", value: fmt(a.sums.total), unit: "ไร่" },
+            { icon: I.check, color: "#b08a2c", label: `เป้าหมายร้อยละ ${K.targetPct}`, value: fmt(a.sums.target), unit: "ไร่" },
+            { icon: I.sprout, color: "#059669", label: "พื้นที่สะสมทั้งหมด", value: fmt(a.sums.accum), unit: "ไร่" },
+            { icon: I.leaf, color: "#2f8a5b", label: "ปริมาณฟางข้าว", value: fmt(a.sums.straw), unit: "ตัน" },
+            { icon: I.send, color: "#7a5ea8", label: "คิดเป็นมูลค่า", value: fmt(a.sums.value), unit: "บาท" },
+            { icon: I.box, color: "#b08a2c", label: "ฟางก้อน", value: fmt(a.sums.bales), unit: "ก้อน" },
+            { icon: I.send, color: "#c2410c", label: "ราคาฟางก้อน", value: fmt(a.sums.baleValue), unit: "บาท" }]} />
           <section className="ux-card"><h2>{lb(cfg, "sec.area")} · {rangeLabel(from, to)} · ฤดูกาล {thaiMonth(a.season.start)} – {thaiMonth(a.season.end)} (ส่งแล้ว {a.rows.filter(r => r.any).length} จาก {a.rows.length} อำเภอ)</h2>
             <p className="ux-note">คอลัมน์รายเดือน = พื้นที่ไถกลบ (ไร่) ที่อำเภอรายงานในเดือนนั้น · พื้นที่สะสม = ผลรวมตั้งแต่ พ.ย. ถึง {thaiMonth(a.months[a.months.length - 1])} · ฟางข้าว = ไร่ × {K.strawKgPerRai} กก. ÷ 1,000 · มูลค่า = ไร่ × {K.strawValuePerRai} บาท · ฟางก้อน = ไร่ × {K.balesPerRai} ก้อน · ราคาฟางก้อน = ก้อน × {K.balePrice} บาท · แถบสี: เขียว = ครบพื้นที่ปลูกทั้งหมด ทอง = ยังไม่ครบ</p>
             <div style={{ marginTop: ".9rem" }}><AreaTable a={a} cfg={cfg} /></div></section>
         </> : <Skeleton />)}
 
         {tab === "burn" && (b ? <>
-          <KpiRow items={cfg.burnFields.slice(0, 6).map((f, i) => ({ icon: [I.alert, I.box, I.user, I.send, I.leaf, I.sprout][i % 6], color: ["#c2410c", "#266a40", "#059669", "#b08a2c", "#2f8a5b", "#7a5ea8"][i % 6], label: f.label, value: f2(b.sums[f.key] ?? 0), unit: f.unit }))} />
+          <KpiRow items={cfg.burnFields.slice(0, 6).map((f, i) => ({ icon: [I.alert, I.box, I.user, I.send, I.leaf, I.sprout][i % 6], color: ["#c2410c", "#266a40", "#059669", "#b08a2c", "#2f8a5b", "#7a5ea8"][i % 6], label: f.label, value: fmt(b.sums[f.key] ?? 0), unit: f.unit }))} />
           <section className="ux-card"><h2>{lb(cfg, "sec.burn")} · {rangeLabel(from, to)} (ส่งแล้ว {b.rows.filter(r => r.any).length} จาก {b.rows.length} อำเภอ)</h2>
             <p className="ux-note">ตัวเลขคือผลรวมที่อำเภอรายงานตลอดช่วงที่เลือก (เฉพาะรายงานที่ส่งแล้ว) · เดือนที่ส่งครบ = ส่งครบทุกรอบที่จังหวัดกำหนด</p>
             <div style={{ marginTop: ".9rem" }}><BurnTable b={b} cfg={cfg} /></div></section>

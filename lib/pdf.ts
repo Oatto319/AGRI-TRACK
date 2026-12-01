@@ -72,14 +72,14 @@ export function yearStat(reports: Report[], area: AreaReport[], settings: Settin
 
 
 // ---------- ตัวช่วยจัดรูปแบบ ----------
-const n1 = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 1 });
+const n1 = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 0 }); // PDF ปัดเป็นจำนวนเต็มทั้งฉบับ
 const n0 = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 0 });
 const yoy = (cur: number, prev: number): number | null => (prev > 0 ? ((cur - prev) / prev) * 100 : null);
 // ข้อความเปรียบเทียบกับปีก่อนแบบภาษาไทย (ใช้ในส่วนหยุดเผา)
 const yoyTh = (v: number | null) =>
   v === null ? "ไม่มีข้อมูลปีก่อนเทียบ"
-  : v > 0 ? `เพิ่มขึ้น ${v.toFixed(1)}% จากปีก่อน`
-  : v < 0 ? `ลดลง ${Math.abs(v).toFixed(1)}% จากปีก่อน`
+  : v > 0 ? `เพิ่มขึ้น ${v.toFixed(0)}% จากปีก่อน`
+  : v < 0 ? `ลดลง ${Math.abs(v).toFixed(0)}% จากปีก่อน`
   : "เท่ากับปีก่อน";
 
 const C = {
@@ -95,7 +95,7 @@ export async function buildPdf(reports: Report[], area: AreaReport[], settings: 
   const cfg = cfgOf(settings, fy), K = cfg.area;
   const years = [fy - 2, fy - 1, fy].map(y => yearStat(reports, area, settings, y, burn));
   const [a, b, c] = years;
-  const fdir = path.join(process.cwd(), "assets", "fonts");
+  const adir = path.join(process.cwd(), "assets"), fdir = path.join(adir, "fonts");
   const reg = fs.readFileSync(path.join(fdir, "Sarabun-Regular.ttf")), bold = fs.readFileSync(path.join(fdir, "Sarabun-Bold.ttf"));
   const doc = new PDFDocument({ size: "A4", margin: 0, font: reg as unknown as string, bufferPages: true, info: { Title: `AGRI-TRACK รายงานสรุป ประจำปีงบประมาณ ${c.fy}`, Author: "สำนักงานเกษตรจังหวัดศรีสะเกษ", Subject: "สรุปผลปุ๋ยอินทรีย์ ไถกลบฟางข้าว และการประชาสัมพันธ์เรื่องการหยุดเผา" } });
   doc.registerFont("R", reg); doc.registerFont("B", bold);
@@ -164,10 +164,15 @@ export async function buildPdf(reports: Report[], area: AreaReport[], settings: 
   const hg = doc.linearGradient(M, M, M + CW, M + hh); hg.stop(0, "#064e3b").stop(1, "#10b981");
   doc.save().roundedRect(M, M, CW, hh, 13).fill(hg).restore();
   doc.save().roundedRect(M, M, CW, hh, 13).clip().fillOpacity(0.08).fillColor("#ffffff").circle(W - M - 20, M - 6, 62).fill().circle(W - M - 120, M + hh + 22, 44).fill().restore();
-  const ig = doc.linearGradient(M + 14, M + 10, M + 60, M + 56); ig.stop(0, "#34d399").stop(1, "#059669");
-  doc.save().roundedRect(M + 14, M + 10, 48, 48, 11).fill(ig).restore();
-  leaf(M + 38, M + 27, 9, "#ffffff", "#059669");
-  text("AGRI-TRACK", M + 14, M + 43, { size: 6.4, bold: true, color: "#ffffff", w: 48, align: "center" });
+  // ตรากรมส่งเสริมการเกษตรบนวงกลมสีขาว · ถ้าอ่านไฟล์โลโก้ไม่ได้ให้ใช้ไอคอนใบไม้เดิมแทน เพื่อไม่ให้ PDF ล้มทั้งฉบับ
+  doc.save().circle(M + 38, M + 34, 26).fill("#ffffff").restore();
+  try { doc.image(fs.readFileSync(path.join(adir, "logo-doae.png")), M + 14, M + 10, { fit: [48, 48], align: "center", valign: "center" }); }
+  catch {
+    const ig = doc.linearGradient(M + 14, M + 10, M + 60, M + 56); ig.stop(0, "#34d399").stop(1, "#059669");
+    doc.save().roundedRect(M + 14, M + 10, 48, 48, 11).fill(ig).restore();
+    leaf(M + 38, M + 27, 9, "#ffffff", "#059669");
+    text("AGRI-TRACK", M + 14, M + 43, { size: 6.4, bold: true, color: "#ffffff", w: 48, align: "center" });
+  }
   text(`รายงานสรุป ประจำปีงบประมาณ ${c.fy}`, M + 76, M + 8, { size: 17, bold: true, color: "#ffffff" });
   text(`ปุ๋ยอินทรีย์ · ไถกลบฟางข้าว · ฟางก้อน · หยุดเผา  |  ปีงบประมาณ ${a.fy} – ${c.fy}`, M + 76, M + 33, { size: 8.6, color: "#d1fae5" });
   text("สำนักงานเกษตรจังหวัดศรีสะเกษ", M + 76, M + 45, { size: 8.6, color: "#d1fae5" });
@@ -245,10 +250,10 @@ export async function buildPdf(reports: Report[], area: AreaReport[], settings: 
   // ================= วงแหวนสถานะ 3 ใบ =================
   const ty0 = ky + kh + 6, rw = (CW - 20) / 3, rh0 = 60;
   const rings: { color: string; frac: number | null; center: string; title: string; chip: string; tone: Tone; l1: string; l2: string; icon?: boolean }[] = [
-    { color: C.green, frac: c.target > 0 ? c.pct / 100 : null, center: c.target > 0 ? `${c.pct.toFixed(1)}%` : "-", title: "ปุ๋ยอินทรีย์เทียบเป้า", chip: c.target <= 0 ? "ยังไม่ตั้งเป้า" : c.pct >= 100 ? "บรรลุเป้าหมาย" : c.pct >= 75 ? "ใกล้ถึงเป้า" : "ควรเร่งรัด", tone: c.target <= 0 ? "none" : c.pct >= 100 ? "good" : c.pct >= 75 ? "warn" : "bad",
+    { color: C.green, frac: c.target > 0 ? c.pct / 100 : null, center: c.target > 0 ? `${c.pct.toFixed(0)}%` : "-", title: "ปุ๋ยอินทรีย์เทียบเป้า", chip: c.target <= 0 ? "ยังไม่ตั้งเป้า" : c.pct >= 100 ? "บรรลุเป้าหมาย" : c.pct >= 75 ? "ใกล้ถึงเป้า" : "ควรเร่งรัด", tone: c.target <= 0 ? "none" : c.pct >= 100 ? "good" : c.pct >= 75 ? "warn" : "bad",
       l1: `บรรลุเป้า ${c.reached}/${c.districts} อำเภอ`, l2: `ผลิต ${n0(c.total)} / เป้า ${n0(c.target)} ตัน` },
     { color: C.blue, frac: c.area.target > 0 ? c.area.ofTarget / 100 : null, center: c.area.target > 0 ? `${Math.round(c.area.ofTarget)}%` : "-", title: `ไถกลบเทียบเป้า ${K.targetPct}%`, chip: c.area.target <= 0 ? "ยังไม่ตั้งเป้า" : c.area.ofTarget >= 100 ? "บรรลุเป้าหมาย" : c.area.ofTarget >= 75 ? "ใกล้ถึงเป้า" : "ควรเร่งรัด", tone: c.area.target <= 0 ? "none" : c.area.ofTarget >= 100 ? "good" : c.area.ofTarget >= 75 ? "warn" : "bad",
-      l1: `บรรลุเป้า ${c.area.reachedD}/${c.districts} อำเภอ`, l2: `ไถกลบ ${c.area.pct.toFixed(1)}% ของพื้นที่ปลูก` },
+      l1: `บรรลุเป้า ${c.area.reachedD}/${c.districts} อำเภอ`, l2: `ไถกลบ ${c.area.pct.toFixed(0)}% ของพื้นที่ปลูก` },
     { color: C.orange, frac: null, center: "", title: "ฟางก้อน", chip: "", tone: "warn", icon: true, l1: "", l2: "" },
   ];
   rings.forEach((r, i) => {
@@ -336,10 +341,10 @@ export async function buildPdf(reports: Report[], area: AreaReport[], settings: 
   const rowsDef: Row[] = [
     { g: "ปุ๋ยอินทรีย์และวัสดุอินทรีย์", color: C.green, tint: "#e3f3ec" },
     { l: "ปุ๋ยอินทรีย์รวม (ตัน)", v: y => y.total, f: n1 },
-    { l: "ร้อยละบรรลุเป้าหมายปุ๋ย (%)", v: y => y.pct, f: v => v.toFixed(1) + "%" },
+    { l: "ร้อยละบรรลุเป้าหมายปุ๋ย (%)", v: y => y.pct, f: v => v.toFixed(0) + "%" },
     { g: "ไถกลบฟางข้าว", color: C.blue, tint: "#e4ecfb" },
     { l: "พื้นที่ไถกลบสะสม (ไร่)", v: y => y.area.accum, f: n1 },
-    { l: `ร้อยละของเป้าหมาย ${K.targetPct}% ของพื้นที่ปลูก (%)`, v: y => y.area.ofTarget, f: v => v.toFixed(1) + "%" },
+    { l: `ร้อยละของเป้าหมาย ${K.targetPct}% ของพื้นที่ปลูก (%)`, v: y => y.area.ofTarget, f: v => v.toFixed(0) + "%" },
     { l: "ปริมาณฟางข้าว (ตัน)", v: y => y.area.straw, f: n1 },
     { g: "ฟางก้อน", color: C.orange, tint: "#fdf1d8" },
     { l: "ฟางก้อน (ก้อน)", v: y => y.area.bales, f: n0 },

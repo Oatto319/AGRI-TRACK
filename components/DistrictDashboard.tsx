@@ -8,7 +8,6 @@ import { AreaCombo, AreaHBars, BarChart, FertCompareBars, PV_COLORS, TypeDonut, 
 import { useDistrict } from "@/components/District";
 import { I } from "@/components/Entry";
 
-const f2 = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 2 });
 type TabKey = "fert" | "area" | "burn";
 interface Task {
   key: TabKey; title: string; icon: ReactNode; color: string; sub: string;
@@ -28,7 +27,7 @@ const TASK_ST: Record<"ok" | "late" | "todo" | "na", string> = { ok: "ส่ง�
 /** ป้ายเปลี่ยนแปลงเทียบปีงบประมาณก่อนหน้า เป็นข้อความภาษาไทย (เขียว = เพิ่มขึ้น · แดง = ลดลง) */
 function Delta({ cur, prev }: { cur: number; prev: number }) {
   if (!(prev > 0)) return <span className="ad-delta mute">ไม่มีข้อมูลปีก่อนเทียบ</span>;
-  const p = ((cur - prev) / prev) * 100, n = Math.abs(p).toLocaleString("th-TH", { maximumFractionDigits: 1 });
+  const p = ((cur - prev) / prev) * 100, n = Math.abs(p).toLocaleString("th-TH", { maximumFractionDigits: 0 });
   if (Math.abs(p) < 0.05) return <span className="ad-delta mute">เท่ากับปีก่อน</span>;
   return <span className={`ad-delta ${p > 0 ? "up" : "down"}`}>{p > 0 ? "เพิ่มขึ้น" : "ลดลง"} {n}% จากปีก่อน</span>;
 }
@@ -139,7 +138,7 @@ export default function DistrictDashboard() {
       out.push({ key: "area", title: "พื้นที่ไถกลบฟางข้าว", icon: I.sprout, color: "#b08a2c", inactive: !isAreaMonth(cm),
         sub: isAreaMonth(cm) ? `เดือน${thaiMonth(cm)}${nR("area", cm) > 1 ? ` · รอบที่ ${rd}` : ""} · ส่งภายใน ${thaiDate(dueOf("area", cm, rd))}` : `เดือน${thaiMonth(cm)}`,
         status: ar?.status, late: ar?.late, submittedAt: ar?.submittedAt, done: v !== undefined ? 1 : 0, total: 1,
-        line: v !== undefined ? `กรอกแล้ว ${f2(v)} ไร่` : "ยังไม่ได้กรอกพื้นที่",
+        line: v !== undefined ? `กรอกแล้ว ${fmt(v)} ไร่` : "ยังไม่ได้กรอกพื้นที่",
         miss: !isAreaMonth(cm) ? "เดือนนี้ไม่ต้องกรอก · รายงานเฉพาะช่วงปีงบประมาณ" : v !== undefined ? "ฟางข้าวและมูลค่าระบบคำนวณให้" : <>ยังไม่ได้กรอก: <b>{AREA_FIELDS[0].label}</b></>,
         due: isAreaMonth(cm) ? dueOf("area", cm, rd) : "", href: formHref("area", cm, rd), cta: ar?.status === "submitted" ? "ดู / แก้ไขข้อมูล" : v !== undefined ? "กรอกต่อ" : "เริ่มกรอกพื้นที่" });
     }
@@ -251,8 +250,8 @@ export default function DistrictDashboard() {
           </div>
           <div className="ad-kpi">
             <div className="ad-kpi-h"><span>ไถกลบฟางข้าว</span></div>
-            <div className="ad-kpi-v"><h2>{f2(d.ar.accum)} <small>ไร่</small></h2><Delta cur={d.ar.accum} prev={d.prev.accum} /></div>
-            <p>{Math.round(d.ar.ofTarget)}% ของเป้าหมาย {f2(d.ar.target)} ไร่ · ฟางก้อน {fmt(strawBales(d.ar.accum, K))} ก้อน</p>
+            <div className="ad-kpi-v"><h2>{fmt(d.ar.accum)} <small>ไร่</small></h2><Delta cur={d.ar.accum} prev={d.prev.accum} /></div>
+            <p>{Math.round(d.ar.ofTarget)}% ของเป้าหมาย {fmt(d.ar.target)} ไร่ · ฟางก้อน {fmt(strawBales(d.ar.accum, K))} ก้อน</p>
             <p>ส่งรายงานแล้ว {d.as.sent}/{d.as.months} เดือน{d.as.late ? ` · ส่งช้า ${d.as.late} ครั้ง` : " · ไม่มีส่งช้า"}</p>
           </div>
           <div className="ad-kpi">
@@ -374,7 +373,7 @@ export default function DistrictDashboard() {
                 <tr key={`${m}-${rd}`}><td style={{ textAlign: "left" }}>{thaiMonth(m)}</td><td>{rd}</td>
                   <td><span className={`pill ${r ? (r.status === "submitted" ? (r.late ? "no" : "ok") : "warn") : "no"}`}>{r ? (r.status === "submitted" ? (r.late ? "ส่งช้า" : "ส่งแล้ว") : "ร่าง") : "ยังไม่ส่ง"}</span></td>
                   <td>{thaiDate(due)}</td><td>{r?.submittedAt ? thaiDateTime(r.submittedAt) : "–"}</td>
-                  <td>{r ? f2(r.values.area ?? 0) : "–"}</td><td>{r ? f2(strawTons(r.values.area ?? 0, K)) : "–"}</td><td>{r ? f2(strawValue(r.values.area ?? 0, K)) : "–"}</td><td>{r ? f2(strawBales(r.values.area ?? 0, K)) : "–"}</td><td>{r ? f2(baleValue(r.values.area ?? 0, K)) : "–"}</td>
+                  <td>{r ? fmt(r.values.area ?? 0) : "–"}</td><td>{r ? fmt(strawTons(r.values.area ?? 0, K)) : "–"}</td><td>{r ? fmt(strawValue(r.values.area ?? 0, K)) : "–"}</td><td>{r ? fmt(strawBales(r.values.area ?? 0, K)) : "–"}</td><td>{r ? fmt(baleValue(r.values.area ?? 0, K)) : "–"}</td>
                   <td><Link className="btn alt" href={formHref("area", m, rd)}>{r ? "แก้ไข" : "กรอก"}</Link></td></tr>); }))}</tbody></table></div></section>
         </details>
         </details>

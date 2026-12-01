@@ -4,6 +4,8 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { DEFAULT_PER_TAMBON, DISTRICTS, MAX_AMOUNT, MAX_ROUNDS, cfgOf, currentMonth, fiscalRange, fiscalYearOf, fiscalYearOptions, thaiMonth, topicLabelOf, type AreaSet, type Schedule, type Settings, type TambonSet } from "@/lib/data";
 import { useProvince } from "@/components/Province";
 import { I, Step } from "@/components/Entry";
+import ImportButton, { type ImportResult } from "@/components/ImportButton";
+import { describeDistrictImport, matchDistricts, type Rows } from "@/lib/import";
 
 // ตั้งค่าประจำปี: เลือกปีงบประมาณครั้งเดียว แล้วตั้งค่าทุกอย่างของปีนั้นในหน้าเดียว กดบันทึกครั้งเดียว
 // - ค่าของปีก่อนถูกคัดลอกมาใส่ให้อัตโนมัติ (ตรวจแล้วกดบันทึกได้เลย) · ไม่มีรายการ/ปุ่มแก้ไข/ลบให้ต้องสลับไปมา
@@ -108,6 +110,23 @@ export default function YearSettings() {
     upd(x => { cells.forEach((c, i) => { const d = DISTRICTS[start + i]; if (d && c !== "" && Number.isFinite(Number(c))) x[col][d.name] = col === "tambons" ? String(Math.round(Number(c))) : c; }); x.dirty[col === "areas" ? "area" : "tambon"] = true; });
   };
 
+  // นำเข้าจากไฟล์: เติมพื้นที่ปลูกพืช/จำนวนเกษตรตำบลรายอำเภอลงตาราง (ยังไม่บันทึก · กด "ยกเลิกการแก้ไข" เพื่อย้อนกลับได้)
+  function importRows(rows: Rows): ImportResult {
+    const m = matchDistricts(rows, DISTRICTS.map(d => d.name), [
+      { id: "areas", label: "พื้นที่ปลูกพืช", test: h => h.includes("พื้นที่") },
+      { id: "tambons", label: "เกษตรตำบล", test: h => h.includes("ตำบล") },
+    ]);
+    const nA = Object.keys(m.data.areas).length, nT = Object.keys(m.data.tambons).length;
+    if (!m.districts || nA + nT === 0) return { ok: false, text: "ไม่พบข้อมูลรายอำเภอในไฟล์ · คอลัมน์แรกต้องเป็นชื่ออำเภอ และมีหัวคอลัมน์ “พื้นที่ปลูกพืชทั้งหมด” หรือ “เกษตรตำบล” ลองดาวน์โหลดไฟล์ตัวอย่างไปกรอกต่อ" };
+    upd(x => {
+      for (const [n, v] of Object.entries(m.data.areas)) x.areas[n] = v;
+      for (const [n, v] of Object.entries(m.data.tambons)) x.tambons[n] = String(Math.round(Number(v)));
+      if (nA) x.dirty.area = true;
+      if (nT) x.dirty.tambon = true;
+    });
+    return { ok: true, text: describeDistrictImport(m, DISTRICTS.length, nA + nT) };
+  }
+
   const aSum = DISTRICTS.reduce((a, d) => a + (Number(form.areas[d.name]) || 0), 0);
   const tSum = DISTRICTS.reduce((a, d) => a + (Number(form.tambons[d.name]) || 0), 0);
   const pct = cfgOf(settings, fy).area.targetPct;
@@ -206,6 +225,9 @@ export default function YearSettings() {
           <Badge src={form.src.area} from={form.from.area} /> <small>พื้นที่ปลูกพืช</small>
           <Badge src={form.src.tambon} from={form.from.tambon} /> <small>เกษตรตำบล</small>
         </div>
+        <ImportButton templateName={`ข้อมูลรายอำเภอ-ปีงบประมาณ-${fy}`} onRows={importRows}
+          template={() => [["อำเภอ", "พื้นที่ปลูกพืชทั้งหมด (ไร่)", "เกษตรตำบล (ราย)"], ...DISTRICTS.map(d => [d.name, form.areas[d.name], form.tambons[d.name]])]}
+          hint="ไฟล์ตัวอย่างมีค่าปัจจุบันของปีนี้ให้แล้ว แก้ใน Excel แล้วนำเข้าได้ทั้ง 2 คอลัมน์ในครั้งเดียว · ชื่ออำเภอใส่หรือไม่ใส่คำว่า “อำเภอ” ก็ได้" />
         <div className="ys-per">
           <label className="ux-lbl" htmlFor="ys-per" style={{ margin: 0 }}>เป้าหมายการผลิตต่อเกษตรตำบล 1 ราย</label>
           <div className="ux-num-in filled" style={{ maxWidth: 170 }}><input id="ys-per" type="number" inputMode="decimal" min={0} step="any" value={form.per} onChange={e => upd(x => { x.per = e.target.value; x.dirty.tambon = true; })} /><span>ตัน</span></div>

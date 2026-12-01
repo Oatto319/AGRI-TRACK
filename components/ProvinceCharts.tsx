@@ -157,7 +157,6 @@ export function RankBoard({ rows }: { rows: { name: string; value: number; pct: 
 
 const SHORT_M = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 export const monthShort = (ym: string) => SHORT_M[Number(ym.slice(5, 7)) - 1];
-const nf = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 2 });
 
 /** แปลงพื้นที่รายเดือนเป็นอนุกรมพร้อมค่าสะสม (ใช้กับ AreaCombo) */
 export function cumulate(months: string[], monthly: number[]) {
@@ -190,16 +189,16 @@ export function AreaCombo({ data, target }: { data: { label: string; month: numb
         const h = (d.month / topL) * ih, x = cx(i) - bw / 2;
         return (
           <g key={d.label + i}>
-            {d.month > 0 && <rect x={x} y={T + ih - h} width={bw} height={h} rx="3" fill="#059669"><title>{`${d.label}: ${nf(d.month)} ไร่`}</title></rect>}
+            {d.month > 0 && <rect x={x} y={T + ih - h} width={bw} height={h} rx="3" fill="#059669"><title>{`${d.label}: ${fmt(d.month)} ไร่`}</title></rect>}
             <text x={cx(i)} y={H - 9} textAnchor="middle" fontSize="11" fill="#76826d">{d.label}</text>
           </g>);
       })}
       {target > 0 && <g>
         <line x1={L} x2={W - R} y1={cy(target)} y2={cy(target)} stroke="#d97706" strokeWidth="1.5" strokeDasharray="6 4" />
-        <text x={L + 4} y={cy(target) - 5} fontSize="11" fill="#d97706">{`เป้าหมาย ${nf(target)} ไร่`}</text>
+        <text x={L + 4} y={cy(target) - 5} fontSize="11" fill="#d97706">{`เป้าหมาย ${fmt(target)} ไร่`}</text>
       </g>}
       {data.length > 0 && <path d={line} fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
-      {data.map((d, i) => <circle key={i} cx={cx(i)} cy={cy(d.cum)} r="4" fill="#fff" stroke="#d97706" strokeWidth="2.5"><title>{`สะสมถึง ${d.label}: ${nf(d.cum)} ไร่`}</title></circle>)}
+      {data.map((d, i) => <circle key={i} cx={cx(i)} cy={cy(d.cum)} r="4" fill="#fff" stroke="#d97706" strokeWidth="2.5"><title>{`สะสมถึง ${d.label}: ${fmt(d.cum)} ไร่`}</title></circle>)}
     </svg>);
 }
 
@@ -212,11 +211,11 @@ export function AreaHBars({ rows, highlight, unit = "ไร่" }: { rows: { nam
       return (
         <li key={r.name} className={r.name === highlight ? "me" : ""}>
           <span className="nm">{r.name}</span>
-          <div className="tk" title={`${r.name}: สะสม ${nf(r.accum)} ${unit} · เป้าหมาย ${nf(r.target)} ${unit}`}>
+          <div className="tk" title={`${r.name}: สะสม ${fmt(r.accum)} ${unit} · เป้าหมาย ${fmt(r.target)} ${unit}`}>
             <i style={{ width: `${(r.accum / max) * 100}%`, background: ok ? "#059669" : "#d97706" }} />
             {r.target > 0 && <u style={{ left: `${(r.target / max) * 100}%` }} />}
           </div>
-          <b>{nf(r.accum)}</b>
+          <b>{fmt(r.accum)}</b>
         </li>);
     })}</ul>);
 }
