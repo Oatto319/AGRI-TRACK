@@ -1,4 +1,4 @@
-import { areaTotalsFor, cfgOf, cfgOfMonth, dueDaysFor, fiscalRange, fiscalYearOf, type AreaReport, type BurnReport, type Report, type Settings } from "./data";
+import { areaTotalsFor, cfgOf, cfgOfMonth, dueDaysFor, fiscalRange, fiscalYearOf, isSummary, monthlyOnly, summaryFy, type AreaReport, type BurnReport, type Report, type Settings } from "./data";
 import { aggregate, aggregateArea, aggregateBurn } from "./summary";
 
 // สรุปสำหรับหน้าสาธารณะ (ไม่ต้องล็อกอิน) — มีเฉพาะยอดรวมรายจังหวัด/รายอำเภอ
@@ -13,8 +13,8 @@ export interface PublicSummary {
   burn: { from: string; to: string; items: { label: string; unit: string; value: number }[] };
 }
 
-export function latestFiscalYear(reports: { status: string; month: string }[], fallbackMonth: string): number {
-  const ms = reports.filter(r => r.status === "submitted").map(r => r.month).sort();
+export function latestFiscalYear(reports: { status: string; month: string; round: number }[], fallbackMonth: string): number {
+  const ms = monthlyOnly(reports as { status: string; month: string; round: number }[]).filter(r => r.status === "submitted").map(r => r.month).sort();
   return fiscalYearOf(ms[ms.length - 1] ?? fallbackMonth);
 }
 
@@ -39,7 +39,7 @@ export function buildPublicSummary(reports: Report[], area: AreaReport[], burn: 
   const bcfg = cfgOfMonth(settings, br.to);
   const bg = aggregateBurn(burn, br.from, br.to, dueDaysFor(settings, "burn", br.to).length, bcfg);
 
-  const years = Array.from(new Set([fy, ...reports.filter(r => r.status === "submitted").map(r => fiscalYearOf(r.month)), ...area.filter(r => r.status === "submitted").map(r => fiscalYearOf(r.month))])).sort((a, b) => b - a);
+  const years = Array.from(new Set([fy, ...reports.filter(r => r.status === "submitted").map(r => isSummary(r) ? summaryFy(r.month) : fiscalYearOf(r.month)), ...area.filter(r => r.status === "submitted").map(r => fiscalYearOf(r.month))])).sort((a, b) => b - a);
   return {
     fy, years, generatedAt: now.toISOString(),
     fert: { from: fr.from, to: fr.to, total: r1(fertTotal), target: r1(fertTarget), pct: pctOf(fertTotal, fertTarget), months: fert.months, monthly: fertMonthly,

@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { DEFAULT_CONFIG, lbx, rangeLabel, thaiDate, thaiDateTime, thaiMonth, thaiMonthShort, type AppConfig, type AreaReport, type BurnReport, type Report } from "./data";
+import { DEFAULT_CONFIG, lbx, monthlyOnly, rangeLabel, thaiDate, thaiDateTime, thaiMonth, thaiMonthShort, type AppConfig, type AreaReport, type BurnReport, type Report } from "./data";
 import { aggregate, aggregateArea, aggregateBurn } from "./summary";
 
 type Agg = ReturnType<typeof aggregate>;
@@ -40,7 +40,7 @@ export async function buildWorkbook(reports: Report[], from: string, to: string,
     const one = aggregate(reports, m, m, rounds, cfg);
     buildSheet(workbook, thaiMonth(m), one, `ประจำเดือน ${thaiMonth(m)}`, false, cfg);
   }
-  const log = reports.filter(r => r.status === "submitted" && r.month >= from && r.month <= to)
+  const log = monthlyOnly(reports).filter(r => r.status === "submitted" && r.month >= from && r.month <= to)
     .sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? ""));
   const ws = workbook.addWorksheet("บันทึกการส่ง");
   ws.addRows([["อำเภอ", "เดือน", "รอบที่", "กำหนดส่ง", "วันที่ส่ง", "สถานะ", "ผู้รายงาน", "ตำแหน่ง", "โทรศัพท์"],

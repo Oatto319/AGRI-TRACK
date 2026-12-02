@@ -59,3 +59,18 @@ export const areaTotalsFor = (s: Settings, month: string): Record<string, number
 
 // ป้ายช่วงเวลา: ถ้าเป็นปีงบประมาณเต็มปี แสดง "ปีงบประมาณ 2569" ไม่เช่นนั้นแสดงช่วงเดือน
 export const rangeLabel = (from: string, to: string) => (isFiscalRange(from, to) ? `ปีงบประมาณ ${fiscalYearOf(to)}` : `${thaiMonth(from)} – ${thaiMonth(to)}`);
+
+// ---------- ยอดสรุปรายปี (ข้อมูลย้อนหลังที่มีเฉพาะยอดรวมทั้งปี ไม่มีรายเดือน) ----------
+// เก็บในตาราง reports เหมือนรายงานปกติ (จึงอยู่ในระบบสำรอง/ลบข้อมูลเก่า 5 ปีโดยอัตโนมัติ) แต่ใช้ "รอบที่ 99" และเดือน ต.ค. ต้นปีงบประมาณ
+// รอบ 99 ไม่ชนกับรายงานรายเดือนของอำเภอ และไม่ถูกนับเป็นการส่งรายงาน/ไม่โผล่ในตารางรายเดือน · มีผลเฉพาะยอดรวมของปีที่ดูทั้งปี
+export const SUMMARY_ROUND = 99;
+export const summaryMonth = (fy: number) => `${fy - 544}-10`;
+export const summaryFy = (month: string) => Number(month.slice(0, 4)) + 544;
+export const isSummary = (r: { round: number }) => r.round === SUMMARY_ROUND;
+/** ตัดยอดสรุปรายปีออก เหลือเฉพาะรายงานรายเดือน (ใช้กับรายการ/ประวัติ/ตรวจค่าผิดปกติ) */
+export const monthlyOnly = <T extends { round: number }>(rs: T[]): T[] => rs.filter(r => !isSummary(r));
+/** ยอดสรุปปีนี้นับในช่วงเดือน from–to หรือไม่: ต้องเป็นช่วงของปีงบประมาณนั้น และเริ่มตั้งแต่ต้นช่วงรายงานของปี (ปีที่มีแต่ยอดรวมจึงแสดงเป็นยอดทั้งปีเสมอ) */
+export const summaryCounts = (month: string, from: string, to: string) => {
+  const fy = summaryFy(month);
+  return fiscalYearOf(to) === fy && from <= fiscalRange(fy, "fert").from;
+};

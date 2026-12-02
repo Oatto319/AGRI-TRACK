@@ -1,5 +1,5 @@
 "use client";
-import { lb, thaiDate, thaiDateTime, thaiMonth, thaiMonthShort, type AppConfig, type Report } from "@/lib/data";
+import { lb, monthlyOnly, thaiDate, thaiDateTime, thaiMonth, thaiMonthShort, type AppConfig, type Report } from "@/lib/data";
 import { fmt, type aggregate, type aggregateArea, type aggregateBurn } from "@/lib/summary";
 
 
@@ -70,7 +70,7 @@ export function BurnTable({ b, cfg }: { b: BurnAgg; cfg: AppConfig }) {
 
 /** บันทึกการส่งรายงานปุ๋ย (ใครส่งเมื่อไร ตรงเวลาหรือไม่) */
 export function SubmitLog({ reports, from, to, cfg }: { reports: Report[]; from: string; to: string; cfg: AppConfig }) {
-  const log = reports.filter(r => r.status === "submitted" && r.month >= from && r.month <= to).sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
+  const log = monthlyOnly(reports).filter(r => r.status === "submitted" && r.month >= from && r.month <= to).sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
   return (
     <div className="ux-tw"><table className="ux-table"><thead><tr><th className="sticky">{lb(cfg, "t.district")}</th><th className="l">{lb(cfg, "l.month")}</th><th>{lb(cfg, "l.round")}</th><th>{lb(cfg, "l.due")}</th><th>{lb(cfg, "l.sentAt")}</th><th>{lb(cfg, "l.status")}</th></tr></thead>
       <tbody>{log.map(r => (

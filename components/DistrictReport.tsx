@@ -1,6 +1,6 @@
 "use client";
 import { startTransition, useEffect, useRef, useState } from "react";
-import { DEFAULT_SETTINGS, DISTRICTS, MAX_ROUNDS, bkkDate, cfgOf, cfgOfMonth, currentMonth, fiscalYearOptions, dueDateOf, dueDaysFor, fiscalRange, fiscalYearOf, thaiDateTime, thaiMonth, tambonOf, type Report, type Reporter, type Settings } from "@/lib/data";
+import { DEFAULT_SETTINGS, DISTRICTS, MAX_ROUNDS, bkkDate, cfgOf, cfgOfMonth, currentMonth, fiscalYearOptions, dueDateOf, dueDaysFor, fiscalRange, fiscalYearOf, thaiDateTime, thaiMonth, tambonOf, type Report, type Reporter, type Settings, monthlyOnly } from "@/lib/data";
 import { fmtExact as fmt, monthsBetween, sumValues } from "@/lib/summary";
 import { useDistrict } from "@/components/District";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -61,7 +61,7 @@ export default function DistrictReport({ onSwitch, onPeriod }: FormProps) {
   }, []);
   useEffect(() => {
     Promise.all([load<Report[]>(`/api/reports?district=${encodeURIComponent(district)}`), load<Settings>("/api/settings")])
-      .then(([reports, st]) => { setAll(reports); setSettings(st); })
+      .then(([reports, st]) => { setAll(monthlyOnly(reports)); setSettings(st); })
       .catch(() => setMsg({ t: "ไม่สามารถโหลดรายงานได้ กรุณาลองใหม่อีกครั้ง", bad: true }));
   }, [district]);
   // เดือนปัจจุบันอยู่นอกช่วงรายงานของปีงบประมาณ (เช่น ต.ค. ก่อนเริ่ม พ.ย.) → ย้ายไปเดือนที่รายงานได้ใกล้ที่สุดให้ก่อน (ทำครั้งเดียวหลังโหลดการตั้งค่า)

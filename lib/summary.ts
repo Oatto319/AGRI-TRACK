@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, DEFAULT_AREA_CONST, DISTRICTS, areaPct, dueDateOf, areaSeasonOf, areaTarget, baleValue, effectiveTotal, strawBales, strawTons, strawValue, tambonOf, topicOff, type AppConfig, type AreaConst, type FieldDef, type AreaReport, type BurnKey, type BurnReport, type FieldKey, type Report } from "./data";
+import { isSummary, summaryCounts, DEFAULT_CONFIG, DEFAULT_AREA_CONST, DISTRICTS, areaPct, dueDateOf, areaSeasonOf, areaTarget, baleValue, effectiveTotal, strawBales, strawTons, strawValue, tambonOf, topicOff, type AppConfig, type AreaConst, type FieldDef, type AreaReport, type BurnKey, type BurnReport, type FieldKey, type Report } from "./data";
 
 // ตัวเลขที่แสดงใน Dashboard/ตาราง/PDF ปัดเป็นจำนวนเต็ม (ข้อมูลจริงในฐานข้อมูลและไฟล์ Excel ยังเก็บทศนิยมครบ)
 export const fmt = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 0 });
@@ -18,10 +18,12 @@ export function monthsBetween(from: string, to: string) {
 export function aggregate(reports: Report[], from: string, to: string, rounds = 1, cfg: AppConfig = DEFAULT_CONFIG) {
   const FIELDS = cfg.fertFields;
   const months = monthsBetween(from, to).filter(m => !topicOff("fert", m)); // ตัดเดือนที่หัวข้อปุ๋ยไม่ต้องรายงานตามช่วงเดือนที่จังหวัดกำหนด
-  const sub = reports.filter(r => r.status === "submitted" && r.month >= from && r.month <= to);
+  const sub = reports.filter(r => r.status === "submitted" && !isSummary(r) && r.month >= from && r.month <= to);
+  // ปีที่มีเฉพาะยอดสรุปรายปี (ไม่มีรายเดือน): รวมเข้ายอดรวม/แยกชนิด แต่ไม่ขึ้นในคอลัมน์รายเดือนและไม่นับเป็นการส่งรายงาน
+  const yearly = reports.filter(r => r.status === "submitted" && isSummary(r) && summaryCounts(r.month, from, to));
   const rows = DISTRICTS.map(d => {
-    const mine = sub.filter(r => r.district === d.name);
-    const sums = Object.fromEntries(FIELDS.map(f => [f.key, mine.reduce((a, r) => a + (r.values[f.key] ?? 0), 0)])) as Record<FieldKey, number>;
+    const mine = sub.filter(r => r.district === d.name), withYearly = [...mine, ...yearly.filter(r => r.district === d.name)];
+    const sums = Object.fromEntries(FIELDS.map(f => [f.key, withYearly.reduce((a, r) => a + (r.values[f.key] ?? 0), 0)])) as Record<FieldKey, number>;
     const byMonth: Record<string, number | null> = {}, got: Record<string, number> = {};
     months.forEach(m => {
       const rs = mine.filter(x => x.month === m);
@@ -30,7 +32,7 @@ export function aggregate(reports: Report[], from: string, to: string, rounds = 
     });
     const tb = tambonOf(cfg, d);
     return { name: d.name, tambon: tb, target: tb * cfg.targetPerTambon, sums, total: Object.values(sums).reduce((a, b) => a + b, 0),
-      byMonth, got, sent: months.filter(m => got[m] >= rounds).length, any: mine.length, late: mine.filter(r => r.late).length };
+      byMonth, got, sent: months.filter(m => got[m] >= rounds).length, any: withYearly.length, late: mine.filter(r => r.late).length };
   });
   return { months, rows, rounds };
 }

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import Skeleton from "@/components/Skeleton";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { AREA_FIELDS, DEFAULT_SETTINGS, bkkDate, areaTotalsFor, cfgOf, cfgOfMonth, currentMonth, dueDateOf, dueDaysFor, fiscalRange, fiscalYearOf, fiscalYearOptions, isAreaMonth, baleValue, strawBales, strawTons, strawValue, thaiDate, thaiDateTime, thaiMonth, type AreaReport, type BurnReport, type Report, type Settings, type Topic } from "@/lib/data";
+import { AREA_FIELDS, DEFAULT_SETTINGS, bkkDate, areaTotalsFor, cfgOf, cfgOfMonth, currentMonth, dueDateOf, dueDaysFor, fiscalRange, fiscalYearOf, fiscalYearOptions, isAreaMonth, baleValue, strawBales, strawTons, strawValue, thaiDate, thaiDateTime, thaiMonth, type AreaReport, type BurnReport, type Report, type Settings, type Topic, isSummary, summaryFy, monthlyOnly } from "@/lib/data";
 import { aggregate, aggregateArea, aggregateBurn, fmt, sumValues } from "@/lib/summary";
 import { AreaCombo, AreaHBars, BarChart, FertCompareBars, PV_COLORS, TypeDonut, cumulate, monthShort } from "@/components/ProvinceCharts";
 import { useDistrict } from "@/components/District";
@@ -67,7 +67,7 @@ export default function DistrictDashboard() {
   // ---- เลือกดูตามปีงบประมาณ ----
   const curFy = cur ? fiscalYearOf(cur) : 0, fy = to ? fiscalYearOf(to) : 0;
   const fyOptions = useMemo(() => {
-    const ms = [...(reports ?? []).filter(r => r.district === district).map(r => r.month), ...area.map(r => r.month), ...burn.map(r => r.month)];
+    const ms = [...(reports ?? []).filter(r => r.district === district).map(r => isSummary(r) ? fiscalRange(summaryFy(r.month)).to : r.month), ...area.map(r => r.month), ...burn.map(r => r.month)];
     const all = [...(curFy ? [curFy - 2, curFy + 1] : []), ...(fy ? [fy] : []), ...ms.map(fiscalYearOf)];
     if (!all.length) return [];
     const lo = Math.min(...all), hi = Math.max(...all);
@@ -87,7 +87,7 @@ export default function DistrictDashboard() {
     const rounds = dueDaysFor(settings, "fert", to).length;
     const agg = aggregate(reports, from, to, rounds, cfg), me = agg.rows.find(r => r.name === district)!;
     const ranked = [...agg.rows].sort((a, b) => b.total - a.total);
-    const mine = reports.filter(r => r.district === district);
+    const mine = monthlyOnly(reports.filter(r => r.district === district));
     const arAll = aggregateArea(area, to, areaTotalsFor(settings, to), K), ar = arAll.rows.find(r => r.name === district)!;
     // เทียบกับปีงบประมาณก่อนหน้า
     const pfy = fiscalYearOf(to) - 1, pr = fiscalRange(pfy), pcfg = cfgOfMonth(settings, pr.to);

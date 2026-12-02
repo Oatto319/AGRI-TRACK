@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import Shell from "./Shell";
 import DownloadMenu from "./DownloadMenu";
 import RetentionBanner from "./RetentionBanner";
-import { DEFAULT_SETTINGS, cfgOf, cfgOfMonth, currentMonth, fiscalYearOptions, dueDaysFor, fiscalRange, fiscalYearOf, isFiscalRange, thaiMonth, type AreaReport, type BurnReport, type Report, type Settings } from "@/lib/data";
+import { DEFAULT_SETTINGS, cfgOf, cfgOfMonth, currentMonth, fiscalYearOptions, dueDaysFor, fiscalRange, fiscalYearOf, isFiscalRange, thaiMonth, type AreaReport, type BurnReport, type Report, type Settings, isSummary, summaryFy, monthlyOnly } from "@/lib/data";
 import { aggregate } from "@/lib/summary";
 
-interface Ctx { settings: Settings; setSettings: (s: Settings) => void; reports: Report[] | null; area: AreaReport[] | null; burn: BurnReport[] | null; error: string | null; from: string; to: string; setFrom: (v: string) => void; setTo: (v: string) => void; valid: boolean; agg: ReturnType<typeof aggregate> | null }
+interface Ctx { settings: Settings; setSettings: (s: Settings) => void; reports: Report[] | null; area: AreaReport[] | null; burn: BurnReport[] | null; error: string | null; reloadReports: () => void; from: string; to: string; setFrom: (v: string) => void; setTo: (v: string) => void; valid: boolean; agg: ReturnType<typeof aggregate> | null }
 const C = createContext<Ctx | null>(null);
 const load = async <T,>(url: string) => { const r = await fetch(url); if (!r.ok) throw new Error("โหลดไม่สำเร็จ"); return (await r.json()) as T; };
 export const useProvince = () => { const v = useContext(C); if (!v) throw new Error("ProvinceFrame missing"); return v; };
@@ -34,22 +34,25 @@ export function ProvinceFrame({ children }: { children: ReactNode }) {
     Promise.all([load<Report[]>("/api/reports"), load<Settings>("/api/settings"), load<AreaReport[]>("/api/area"), load<BurnReport[]>("/api/burn")]).then(([all, st, ar, bn]) => {
       setSettings(st); setArea(ar); setBurn(bn);
       setReports(all);  
-      const ms = all.filter(r => r.status === "submitted").map(r => r.month).sort(), cur = currentMonth();
+      const ms = monthlyOnly(all).filter(r => r.status === "submitted").map(r => r.month).sort(), cur = currentMonth();
       // ค่าเริ่มต้น = ปีงบประมาณของเดือนล่าสุดที่มีรายงานส่งแล้ว (ถ้ายังไม่มีข้อมูล ใช้ปีงบประมาณปัจจุบัน)
       const fr = fiscalRange(fiscalYearOf(ms[ms.length - 1] ?? cur));
       setFrom(fr.from); setTo(fr.to);
     }).catch(() => setError("ไม่สามารถโหลดรายงานได้ กรุณาลองใหม่อีกครั้ง"));
   }, []);
+  // โหลดรายงานปุ๋ยใหม่ (ใช้หลังนำเข้า/ลบยอดสรุปรายปี เพื่อให้ภาพรวมและตารางเห็นข้อมูลล่าสุดโดยไม่ต้องรีเฟรชหน้า)
+  const reloadReports = () => { load<Report[]>("/api/reports").then(setReports).catch(() => setError("โหลดรายงานไม่สำเร็จ กรุณารีเฟรชหน้า")); };
   const valid = !!from && !!to && from <= to;
   const agg = useMemo(() => (reports && valid ? aggregate(reports, from, to, dueDaysFor(settings, "fert", to).length, cfgOfMonth(settings, to)) : null), [reports, from, to, valid, settings]);
   return (
     <div style={{ display: authed ? "contents" : "none" }}>{/* ยังไม่ยืนยันสิทธิ์ = ซ่อนไว้ (แต่ยังเรนเดอร์หน้าลูกตามปกติ เพื่อให้ Next.js ตรวจ instant navigation ได้) */}
-    <C.Provider value={{ settings, setSettings, reports, area, burn, error, from, to, setFrom, setTo, valid, agg }}>
+    <C.Provider value={{ settings, setSettings, reports, area, burn, error, reloadReports, from, to, setFrom, setTo, valid, agg }}>
       <Shell org="สำนักงานเกษตรจังหวัดศรีสะเกษ" role="เจ้าหน้าที่จังหวัด" links={[
         { href: "/province", label: "ภาพรวมจังหวัด", short: "ภาพรวม", group: "ข้อมูลและรายงาน", icon: "home" },
         { href: "/province/table", label: "ตารางรายอำเภอ", short: "ตาราง", hint: "รวมการดาวน์โหลด Excel", group: "ข้อมูลและรายงาน", icon: "table" },
         { href: "/province/settings", label: "ตั้งค่าระบบ", short: "ตั้งค่า", group: "ผู้ดูแลระบบ", icon: "gear" },
         { href: "/province/users", label: "จัดการผู้ใช้", short: "ผู้ใช้", group: "ผู้ดูแลระบบ", icon: "user" },
+        { href: "/province/history", label: "ข้อมูลปุ๋ยย้อนหลัง", short: "ย้อนหลัง", hint: "ยอดรวมทั้งปี ไม่มีรายเดือน", group: "ผู้ดูแลระบบ", icon: "table" },
         { href: "/province/archive", label: "สำรองข้อมูล", group: "ผู้ดูแลระบบ", icon: "table" }]}>
         <RetentionBanner role="province" />
         {children}
@@ -69,7 +72,7 @@ export function FiscalSelect() {
   const fy = to ? fiscalYearOf(to) : curFy;
   const custom = !!from && !!to && !isFiscalRange(from, to); // ช่วงเดือนที่ตั้งไว้ ไม่ตรงปีงบประมาณ
   const years = useMemo(() => {
-    const ms = [...(reports ?? []).map(r => r.month), ...(area ?? []).map(r => r.month)];
+    const ms = [...(reports ?? []).map(r => isSummary(r) ? fiscalRange(summaryFy(r.month)).to : r.month), ...(area ?? []).map(r => r.month)];
     const all = [...(curFy ? [curFy - 2, curFy + 1] : []), ...(fy ? [fy] : []), ...ms.map(fiscalYearOf)];
     if (!all.length) return [];
     const lo = Math.min(...all), hi = Math.max(...all);

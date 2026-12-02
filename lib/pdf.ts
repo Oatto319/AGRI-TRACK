@@ -1,7 +1,7 @@
 import PDFDocument from "pdfkit";
 import fs from "node:fs";
 import path from "node:path";
-import { areaTotalsFor, cfgOf, bkkDate, dueDaysFor, fiscalRange, thaiDate, type AreaReport, type BurnReport, type Report, type Settings } from "./data";
+import { areaTotalsFor, cfgOf, bkkDate, dueDaysFor, fiscalRange, monthlyOnly, thaiDate, type AreaReport, type BurnReport, type Report, type Settings } from "./data";
 import { aggregate, aggregateArea, aggregateBurn, monthsBetween, sumValues } from "./summary";
 
 /**
@@ -40,7 +40,7 @@ export function yearStat(reports: Report[], area: AreaReport[], settings: Settin
   // ช่องหยุดเผาตามค่าเริ่มต้นของระบบ: villages = หมู่บ้าน/ชุมชนที่ดำเนินการ · participants = ผู้เข้าร่วมกิจกรรม (ราย)
   const bs = (k: string) => (bAgg.sums as Record<string, number>)[k] ?? 0;
   const total = rows.reduce((a, r) => a + r.total, 0), target = rows.reduce((a, r) => a + r.target, 0);
-  const sub = reports.filter(r => r.status === "submitted" && r.month >= from && r.month <= to);
+  const sub = monthlyOnly(reports).filter(r => r.status === "submitted" && r.month >= from && r.month <= to);
   const subA = area.filter(r => r.status === "submitted" && r.month >= from && r.month <= to);
   const late = rows.reduce((a, r) => a + r.late, 0) + ar.sums.late;
   const submitted = sub.length + subA.length;

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DISTRICTS, bkkDate, cfgOfMonth, dueDateOf, dueDaysFor, type Report } from "@/lib/data";
+import { DISTRICTS, bkkDate, cfgOfMonth, dueDateOf, dueDaysFor, fiscalYearOf, type Report } from "@/lib/data";
 import { REPORTER_MAX, parseAmount } from "@/lib/data/validate"; // import ตรงจากไฟล์ เพื่อไม่ขึ้นกับการ resolve ของ "@/lib/data"
 import { forbidden, requireSession } from "@/lib/auth";
 import { writeLock } from "@/lib/retention-guard";
-import { ConflictError, RejectError, readAll, readSettings, update } from "@/lib/store";
+import { ConflictError, RejectError, hasYearlySummary, readAll, readSettings, update } from "@/lib/store";
 
 const bad = (m: string) => NextResponse.json({ error: m }, { status: 400 });
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -66,6 +66,8 @@ export async function PUT(req: NextRequest) {
   }
   const { district, month, status } = body;
   try {
+    // จังหวัดนำเข้ายอดสรุปรายปีของปีนั้นไว้แล้ว: ไม่รับรายงานรายเดือนซ้อน (ยอดจะเบิ้ล) · ให้จังหวัดลบยอดสรุปก่อน
+    if (await hasYearlySummary(district, fiscalYearOf(month))) return bad(`ปีงบประมาณ ${fiscalYearOf(month)} จังหวัดบันทึกยอดสรุปรายปีของอำเภอนี้ไว้แล้ว จึงไม่รับรายงานรายเดือน กรุณาแจ้งเจ้าหน้าที่จังหวัด`);
     const saved = await update(district, month, round, old => {
       if (old?.status === "submitted" && status === "draft") throw new RejectError("ส่งรายงานแล้ว บันทึกเป็นร่างไม่ได้ (แก้ไขแล้วกดส่งซ้ำ)");
       const now = new Date();

@@ -1,5 +1,5 @@
 import { monthsBetween } from "./summary";
-import type { FieldDef } from "./data";
+import { SUMMARY_ROUND, type FieldDef } from "./data";
 
 // ตรวจค่าที่กรอกว่า "อาจผิดปกติ" (เช่น พิมพ์เลข 0 เกิน) โดยเทียบกับประวัติของอำเภอเดียวกัน — เป็นการเตือนให้ตรวจซ้ำ ไม่ได้ห้ามส่ง
 export type AnomalyKind = "spike" | "dropped" | "huge" | "over-target";
@@ -73,7 +73,7 @@ interface ScanRow { district: string; month: string; round: number; status: "dra
 /** สแกนรายงานที่ส่งแล้วของทุกอำเภอในช่วงเดือน from–to เทียบกับประวัติก่อนหน้าของอำเภอนั้น (ใช้แสดง "ค่าที่ควรตรวจสอบ" ฝั่งจังหวัด) */
 export function scanReports(reports: ScanRow[], fields: Pick<FieldDef, "key" | "label">[], from: string, to: string, unit = ""): ScanHit[] {
   const by = new Map<string, ScanRow[]>();
-  for (const r of reports) if (r.status === "submitted") by.set(r.district, [...(by.get(r.district) ?? []), r]);
+  for (const r of reports) if (r.status === "submitted" && r.round !== SUMMARY_ROUND) by.set(r.district, [...(by.get(r.district) ?? []), r]);
   const hits: ScanHit[] = [], inRange = new Set(monthsBetween(from, to));
   for (const [district, rows] of by) {
     rows.sort((a, b) => a.month.localeCompare(b.month) || a.round - b.round);

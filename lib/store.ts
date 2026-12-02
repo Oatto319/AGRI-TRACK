@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, applyFiscalPeriods, normalizeFiscalYears, DEFAULT_SETTINGS, DISTRICTS, validateAreaTotals, validateConfig, validateDueDays, validateSchedules, validateAreaSets, validateTambonSets, type AppConfig, type AreaReport, type BurnReport, type Report, type Settings } from "./data";
+import { DEFAULT_CONFIG, applyFiscalPeriods, normalizeFiscalYears, DEFAULT_SETTINGS, DISTRICTS, SUMMARY_ROUND, isSummary, summaryMonth, validateAreaTotals, validateConfig, validateDueDays, validateSchedules, validateAreaSets, validateTambonSets, type AppConfig, type AreaReport, type BurnReport, type Report, type Settings } from "./data";
 import { db } from "./mongo";
 
 // เก็บข้อมูลใน MongoDB — คอลเลกชัน reports, area_reports, settings (ดู lib/mongo.ts)
@@ -135,3 +135,14 @@ export async function writeSettings(s: Settings) {
     .replaceOne({ _id: "main" }, { data: s, updated_at: new Date().toISOString() }, { upsert: true }); // upsert ใช้ _id จาก filter
 }
 export const updateBurn = (district: string, month: string, round: number, fn: (old?: BurnReport) => BurnReport) => mutate("burn_reports", parseBurn, district, month, round, fn);
+
+// ---------- ยอดสรุปรายปีของปุ๋ย (ข้อมูลย้อนหลังที่ไม่มีรายเดือน) · ดู SUMMARY_ROUND ใน lib/data/fiscal.ts ----------
+/** ลบยอดสรุปรายปีของปีงบประมาณ fy ทั้งหมด (ไม่แตะรายงานรายเดือน) · คืนจำนวนที่ลบ */
+export async function deleteYearlySummaries(fy: number): Promise<number> {
+  const res = await (await db()).collection("reports").deleteMany({ month: summaryMonth(fy), round: SUMMARY_ROUND });
+  return res.deletedCount;
+}
+/** ปีงบประมาณ fy ของอำเภอ district มียอดสรุปรายปีอยู่หรือไม่ (ใช้กันรับรายงานรายเดือนซ้ำซ้อนจนยอดเบิ้ล) */
+export async function hasYearlySummary(district: string, fy: number): Promise<boolean> {
+  return (await readAll({ district, month: summaryMonth(fy) })).some(isSummary);
+}
